@@ -20,7 +20,34 @@ permissions:
   contents: read
 
 jobs:
+  engine:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare and verify bundled ARM64 runtime
+        run: |
+          mkdir -p native-ios/build/engine
+          docker run --rm --platform linux/arm64 \
+            -v "$PWD/native-ios/tools:/tools:ro" \
+            -v "$PWD/native-ios/build/engine:/out" \
+            alpine:3.21 sh /tools/prepare-engine.sh /out
+          docker run --rm --network none --platform linux/arm64 \
+            -v "$PWD/native-ios/build/engine:/opt/codex-phone/engine:ro" \
+            -v "$PWD:/source:ro" \
+            -e PATH=/opt/codex-phone/engine/bin:/usr/bin:/bin \
+            -e LD_LIBRARY_PATH=/opt/codex-phone/engine/lib \
+            -e HOME=/tmp \
+            alpine:3.21 node /source/native-ios/tools/check-engine.cjs
+          sudo chown -R "$(id -u):$(id -g)" native-ios/build/engine
+          tar -czf native-ios/build/codex-engine.tar.gz -C native-ios/build/engine .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CodexPhone-engine
+          path: native-ios/build/codex-engine.tar.gz
+          if-no-files-found: error
   build:
+    needs: engine
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 180
     env:
@@ -78,6 +105,14 @@ jobs:
         with:
           path: native-ios/build/OpenMinis
           key: codex-ios-${{ inputs.runner }}-${{ runner.arch }}-xcode26.2-91901db77349579890c2449d607a19e93caf5274-v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: CodexPhone-engine
+          path: native-ios/build
+      - name: Extract bundled runtime
+        run: |
+          mkdir -p native-ios/build/engine
+          tar -xzf native-ios/build/codex-engine.tar.gz -C native-ios/build/engine
       - name: Build the app from pinned source
         run: bash native-ios/tools/build-macos.sh app
       - name: Package integration source

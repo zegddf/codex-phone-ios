@@ -41,6 +41,16 @@ test "$(git -C "$UPSTREAM/deps/ish" rev-parse HEAD)" = "$ISH_COMMIT"
 
 python3 "$TASK_ROOT/native-ios/tools/prepare.py" \
     --upstream "$UPSTREAM" --bundle-id "${IOS_BUNDLE_ID:-dev.codexphone.personal}"
+if [[ "$BUILD_MODE" != "dependencies" ]]; then
+    test -f "$BUILD_ROOT/engine/bin/node"
+    test -f "$BUILD_ROOT/engine/bin/codex"
+    test -f "$BUILD_ROOT/engine/engine.json"
+    python3 - "$BUILD_ROOT/engine" "$UPSTREAM/src/ios/CodexPhoneRuntime.bundle/engine" <<'PY'
+import pathlib, shutil, sys
+source, destination = map(pathlib.Path, sys.argv[1:])
+shutil.copytree(source, destination, dirs_exist_ok=True)
+PY
+fi
 xcrun swiftc -frontend -parse "$TASK_ROOT"/native-ios/Sources/*.swift
 xcrun swiftc "$TASK_ROOT/native-ios/Sources/CodexPhoneModels.swift" \
     "$TASK_ROOT/native-ios/tests/ProtocolTests.swift" -o "$BUILD_ROOT/native-protocol-tests"
@@ -81,6 +91,8 @@ lipo "$APP/$EXECUTABLE" -verify_arch arm64
 test -f "$APP/CodexPhoneRuntime.bundle/native-runtime.cjs"
 test -f "$APP/CodexPhoneRuntime.bundle/start-native.sh"
 test -f "$APP/CodexPhoneRuntime.bundle/lib/codex-client.cjs"
+test -f "$APP/CodexPhoneRuntime.bundle/engine/bin/node"
+test -f "$APP/CodexPhoneRuntime.bundle/engine/bin/codex"
 STAGING="$(mktemp -d "$BUILD_ROOT/ipa.XXXXXX")"
 mkdir "$STAGING/Payload"
 ditto "$APP" "$STAGING/Payload/Minis.app"

@@ -6,7 +6,7 @@
 
 在 [iPhone 测试版发布页面](https://github.com/zegddf/codex-phone-ios/releases/tag/iphone-preview-20261223) 下载 IPA、签名权限文件、校验结果和安装说明。IPA 对应源码提交为 `08faf299651dccbf6a8c0891bb835772195aa033`。
 
-App 使用固定版本的 OpenMinis iOS 工程和 iSH 内核。界面与运行组件打包在 App 中。首次启动自动准备 Node.js 和官方 `@openai/codex@0.179.0`，需要网络连接。正常使用时在 App 内配置自己的中转站和 API Key，不需要手动启动终端服务或复制本地访问地址。模型请求通过用户的中转站处理。
+App 使用固定版本的 OpenMinis iOS 工程和 iSH 内核。1.16.1 的构建把 Node.js、所需动态库、CA 证书和官方 `@openai/codex@0.179.0` 打包在 App 中，启动时不再运行 `apk add` 或 `npm install`。构建包含断网条件下的 Node.js、Codex 握手与本地服务检查。模型请求仍需要联网。连接设置可以在运行环境启动完成前保存。正常使用时无需手动启动终端服务或复制本地访问地址。
 
 默认中转地址为 `https://api.zheguang.xyz/v1`，默认模型为 `gpt-6.1-sol`，均可在 App 中修改。选择记住密钥后，使用设备钥匙串保存，保护属性为 `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`。聊天记录、工作区文件和 Codex 线程记录保存在 App 的本地数据中。
 
@@ -30,6 +30,7 @@ Windows 可以检查后端与工程生成逻辑。iOS 编译需要 macOS 和 Xco
 # 需要已有 Xcode 26.2、LLVM 18 或 20、Ninja、pkg-config、Python 3 和 Go 1.26。
 # GitHub Actions 自动选择这些工具，并缓存 Meson 和 libarchive。
 xcodebuild -downloadComponent MetalToolchain
+# 先通过工作流的 Linux ARM64 任务生成 native-ios/build/engine。
 bash native-ios/tools/build-macos.sh
 ```
 

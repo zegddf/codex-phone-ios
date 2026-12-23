@@ -71,12 +71,17 @@ struct CodexPhoneSettingsView: View {
                     } label: {
                         HStack {
                             Spacer()
-                            if store.isSaving { ProgressView() } else { Text("保存并开始").bold() }
+                            if store.isSaving { ProgressView() }
+                            else { Text(store.isConnected ? "保存并开始" : "保存设置").bold() }
                             Spacer()
                         }
                     }
-                    .disabled(!store.isConnected || store.isSaving || readingModels || store.status.isBusy
+                    .disabled(store.isSaving || readingModels
                               || baseURL.isEmpty || model.isEmpty || (!store.configured && key.isEmpty))
+                    if !store.isConnected {
+                        Text("可以先保存连接设置，运行环境就绪后自动连接。")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                     if store.configured {
                         Button("忘记密钥", role: .destructive) {
                             key = ""

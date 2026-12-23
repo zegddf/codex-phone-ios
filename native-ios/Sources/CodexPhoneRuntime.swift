@@ -19,10 +19,10 @@ final class CodexPhoneRuntime {
         return try await withCheckedThrowingContinuation { continuation in
             self.continuation = continuation
             deadline = Task { [weak self] in
-                do { try await Task.sleep(nanoseconds: 360_000_000_000) }
+                do { try await Task.sleep(nanoseconds: 90_000_000_000) }
                 catch { return }
                 guard let self, self.attempt == current, self.continuation != nil else { return }
-                self.fail("运行组件启动超时，请检查网络后点重试。", attempt: current)
+                self.fail("内置运行组件启动超时。无需下载组件，请点重试；若再次失败，请反馈此提示。", attempt: current)
             }
             Task { [weak self] in
                 do {
@@ -62,6 +62,11 @@ final class CodexPhoneRuntime {
                         .appendingPathComponent("CodexPhone", isDirectory: true)
                     try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
                     try mount("/opt/codex-phone/app", host: resources, readOnly: true)
+                    let engine = resources.appendingPathComponent("engine", isDirectory: true)
+                    guard FileManager.default.fileExists(atPath: engine.appendingPathComponent("engine.json").path) else {
+                        throw PhoneError.message("安装包缺少内置运行组件，请更新安装包。")
+                    }
+                    try mount("/opt/codex-phone/engine", host: engine, readOnly: true, executableFiles: true)
                     try mount("/opt/codex-phone/data", host: data, readOnly: false)
                     continuation.resume()
                 } catch {
@@ -71,7 +76,7 @@ final class CodexPhoneRuntime {
         }
     }
 
-    private nonisolated static func mount(_ guest: String, host: URL, readOnly: Bool) throws {
+    private nonisolated static func mount(_ guest: String, host: URL, readOnly: Bool, executableFiles: Bool = false) throws {
         let rootfs = RootfsManager.shared
         let directory = rootfs.dataPath.appendingPathComponent(String(guest.dropFirst()), isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -99,7 +104,7 @@ final class CodexPhoneRuntime {
             guard fullPath.hasPrefix(prefix) else { continue }
             let relativePath = String(fullPath.dropFirst(prefix.count))
             let isDirectory = values.isDirectory == true
-            let mode: UInt32? = readOnly ? (isDirectory ? 0o040555 : 0o100444) : nil
+            let mode: UInt32? = readOnly ? (isDirectory ? 0o040555 : executableFiles ? 0o100555 : 0o100444) : nil
             rootfs.ensureFakefsMetadata(
                 for: "\(guest)/\(relativePath)", isDirectory: isDirectory, mode: mode
             )
@@ -128,7 +133,7 @@ final class CodexPhoneRuntime {
                         self.processID = 0
                         self.endpoint = nil
                         if self.continuation != nil {
-                            self.fail("Codex 未能启动，请检查网络后点重试。", attempt: current)
+                            self.fail("内置 Codex 进程提前退出，请点重试。若再次失败，请反馈此提示。", attempt: current)
                         } else {
                             self.attempt = nil
                             self.onExit?()
@@ -154,7 +159,10 @@ final class CodexPhoneRuntime {
         guard attempt == current, line.utf8.count < 2048 else { return }
         let progress = "CODEX_PHONE_PROGRESS "
         let ready = "CODEX_PHONE_READY "
-        if line.hasPrefix(progress) {
+        let failure = "CODEX_PHONE_ERROR "
+        if line.hasPrefix(failure) {
+            fail(String(line.dropFirst(failure.count)), attempt: current)
+        } else if line.hasPrefix(progress) {
             onProgress?(String(line.dropFirst(progress.count)))
         } else if line.hasPrefix(ready) {
             struct Ready: Decodable { let port: Int; let token: String }

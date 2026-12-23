@@ -262,6 +262,8 @@ def prepare(upstream, bundle_id="dev.codexphone.personal"):
 
     info = plistlib.loads(source_texts["src/ios/Info.plist"])
     info["CFBundleDisplayName"] = "我的 Codex"
+    info["CFBundleShortVersionString"] = "1.16.1"
+    info["CFBundleVersion"] = "2"
     info["CFBundleURLTypes"] = [{"CFBundleURLName": bundle_id, "CFBundleURLSchemes": ["codexphone"]}]
     info["NSAppTransportSecurity"] = {"NSAllowsLocalNetworking": True}
     info.pop("UIBackgroundModes", None)
@@ -294,7 +296,7 @@ def prepare(upstream, bundle_id="dev.codexphone.personal"):
         "我的 Codex\nBased on OpenMinis, licensed under GNU GPL v3.\n"
         "OpenMinis source: https://github.com/OpenMinis/OpenMinis\n"
         f"Pinned source commit: {LOCK['commit']}\n"
-        "The Codex CLI is downloaded from the official @openai/codex npm package.\n"
+        "The bundled Codex CLI comes from the official @openai/codex npm package.\n"
         "The native interface and integration source accompany this build.\n",
         encoding="utf-8",
     )

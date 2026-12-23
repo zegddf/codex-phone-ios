@@ -21,8 +21,17 @@ final class CodexPhoneStore: ObservableObject {
     private var events: Task<Void, Never>?
     private var startGeneration = UUID()
     private var activeSessionID: String?
+    private var pendingKey: String?
+
+    private func savedConnection() -> PhoneSettings? {
+        let defaults = UserDefaults.standard
+        guard let baseURL = defaults.string(forKey: "codexphone.baseURL"),
+              let model = defaults.string(forKey: "codexphone.model") else { return nil }
+        return PhoneSettings(model: model, baseUrl: baseURL)
+    }
 
     init() {
+        if let saved = savedConnection() { settings = saved }
         runtime.onProgress = { [weak self] message in self?.status = PhoneStatus(state: "booting", message: message) }
         runtime.onExit = { [weak self] in
             guard let self else { return }
@@ -56,10 +65,12 @@ final class CodexPhoneStore: ObservableObject {
             guard startGeneration == generation else { return }
             let connection = CodexPhoneAPI(endpoint: endpoint)
             api = connection
-            apply(try await connection.snapshot(), forceSelection: true)
-            if let key = try CodexPhoneKeychain.load() {
+            let snapshot = try await connection.snapshot()
+            let preferredSettings = savedConnection() ?? snapshot.settings
+            apply(snapshot, forceSelection: true)
+            if let key = try pendingKey ?? CodexPhoneKeychain.load() {
                 try await connection.post("/api/settings", values: [
-                    "model": settings.model, "baseUrl": settings.baseUrl, "apiKey": key
+                    "model": preferredSettings.model, "baseUrl": preferredSettings.baseUrl, "apiKey": key
                 ])
                 apply(try await connection.snapshot(), forceSelection: true)
             }
@@ -141,19 +152,43 @@ final class CodexPhoneStore: ObservableObject {
     }
 
     func saveSettings(baseURL: String, model: String, key: String, remember: Bool) async -> Bool {
-        guard let api, !isSaving else { return false }
+        guard !isSaving else { return false }
         isSaving = true
         defer { isSaving = false }
         do {
-            var values: [String: Any] = ["model": model, "baseUrl": baseURL]
-            if !key.isEmpty { values["apiKey"] = key }
-            try await api.post("/api/settings", values: values)
+            let cleanURL = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            let cleanModel = model.trimmingCharacters(in: .whitespacesAndNewlines)
+            let cleanKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let components = URLComponents(string: cleanURL),
+                  ["https", "http"].contains(components.scheme?.lowercased() ?? ""),
+                  components.host?.isEmpty == false, components.user == nil, components.password == nil,
+                  components.query == nil, components.fragment == nil,
+                  !cleanModel.isEmpty else {
+                throw PhoneError.message("请填写有效的中转站地址和完整模型名称。")
+            }
+            let effectiveKey = try cleanKey.isEmpty ? (pendingKey ?? CodexPhoneKeychain.load()) : cleanKey
+            guard let effectiveKey, !effectiveKey.isEmpty else {
+                throw PhoneError.message("请先填写 API Key。")
+            }
+            if let api, isConnected {
+                try await api.post("/api/settings", values: [
+                    "model": cleanModel, "baseUrl": cleanURL, "apiKey": effectiveKey
+                ])
+            }
             if remember {
-                if !key.isEmpty { try CodexPhoneKeychain.save(key) }
+                try CodexPhoneKeychain.save(effectiveKey)
             } else {
                 try CodexPhoneKeychain.delete()
             }
-            apply(try await api.snapshot())
+            pendingKey = effectiveKey
+            UserDefaults.standard.set(cleanURL, forKey: "codexphone.baseURL")
+            UserDefaults.standard.set(cleanModel, forKey: "codexphone.model")
+            settings = PhoneSettings(model: cleanModel, baseUrl: cleanURL)
+            if let api, isConnected {
+                apply(try await api.snapshot())
+            } else {
+                configured = true
+            }
             error = nil
             return true
         } catch {
@@ -213,6 +248,7 @@ final class CodexPhoneStore: ObservableObject {
     func forgetKey() async {
         do { try CodexPhoneKeychain.delete() }
         catch { self.error = error.localizedDescription; return }
+        pendingKey = nil
         events?.cancel()
         api?.close()
         api = nil
