@@ -10,11 +10,14 @@ const zlib = require('node:zlib');
 const { FILES } = require('../scripts/build-bundle.cjs');
 
 function fixture(t) {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-phone-bundle-'));
+  // macOS exposes its temporary directory through /var -> /private/var.
+  // Use the canonical directory so the installer can reject actual symlinks.
+  const temporaryRoot = fs.realpathSync(os.tmpdir());
+  const base = fs.mkdtempSync(path.join(temporaryRoot, 'codex-phone-bundle-'));
   const target = path.join(base, 'install');
   fs.mkdirSync(target);
   t.after(() => {
-    assert.equal(path.dirname(base), os.tmpdir());
+    assert.equal(path.dirname(base), temporaryRoot);
     assert.ok(path.basename(base).startsWith('codex-phone-bundle-'));
     fs.rmSync(base, { recursive: true, force: true });
   });
