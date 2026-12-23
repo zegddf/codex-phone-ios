@@ -39,7 +39,7 @@ source = {
             "name": "我的 Codex",
             "type": 0,
             "version": info["CFBundleShortVersionString"],
-            "versionDate": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "versionDate": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat(),
             "versionDescription": (
                 "原生 iPhone 测试版，使用官方 Codex 和本机 Linux 环境。"
                 "这是未签名 IPA，需使用自己的证书签名。"
