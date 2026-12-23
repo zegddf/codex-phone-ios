@@ -7,13 +7,20 @@ on:
         description: Personal iOS bundle identifier
         required: true
         default: dev.codexphone.personal
+      runner:
+        description: Standard macOS build environment
+        type: choice
+        options:
+          - macos-15
+          - macos-15-intel
+        default: macos-15
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 180
     env:
       IOS_BUNDLE_ID: ${{ inputs.bundle_id }}
