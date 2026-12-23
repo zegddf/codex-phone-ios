@@ -15,7 +15,7 @@ for library in /lib/*.so* /usr/lib/*.so*; do
     test -f "$library" || continue
     cp -L "$library" "$OUTPUT/lib/"
 done
-cp -RL "$(npm root --global)/@openai" "$OUTPUT/node_modules/"
+cp -RL "$(npm root --global)/." "$OUTPUT/node_modules/"
 cp /etc/ssl/certs/ca-certificates.crt "$OUTPUT/certificates.pem"
 cat > "$OUTPUT/bin/node" <<'EOF'
 #!/bin/sh
