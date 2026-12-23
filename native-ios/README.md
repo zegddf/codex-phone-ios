@@ -1,0 +1,35 @@
+# 我的 Codex iPhone App
+
+目标安装包为 `native-ios/build/CodexPhone-unsigned.ipa`，交给用户已有的 IPA 签名服务签名后安装。
+
+当前已经实现 SwiftUI 界面、手机本地 Linux 启动、官方 Codex 接入、中转设置、钥匙串密钥存储、流式聊天、历史会话、停止任务和工具确认。**目前尚未完成 Xcode 编译，也没有生成或验证 IPA。** 语法解析和后端测试通过不代表 iPhone App 已经能够安装运行。
+
+App 使用固定版本的 OpenMinis iOS 工程和 iSH 内核。界面与运行组件打包在 App 中。首次启动自动准备 Node.js 和官方 `@openai/codex@0.179.0`，需要网络连接。正常使用时在 App 内配置自己的中转站和 API Key，不需要手动启动终端服务或复制本地访问地址。模型请求通过用户的中转站处理。
+
+默认中转地址为 `https://api.zheguang.xyz/v1`，默认模型为 `gpt-6.1-sol`，均可在 App 中修改。选择记住密钥后，使用设备钥匙串保存，保护属性为 `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`。聊天记录、工作区文件和 Codex 线程记录保存在 App 的本地数据中。
+
+现阶段工具包括文件读写、终端命令，以及 OpenMinis 的提醒事项、日历、照片和浏览器 CLI。终端和原生工具在界面确认后执行，并受系统权限约束。原生工具仍需在安装后的 iPhone 上验证。应用没有实现其他 App 的通用自动控制。iOS 切换应用或锁屏后可能暂停任务。
+
+工程与构建入口如下。
+
+- `Sources/` 保存 SwiftUI 界面、设置、钥匙串、网络客户端和运行管理。
+- `Runtime/` 保存手机上的服务入口和首次启动脚本。
+- `Assets/` 保存本项目的 App 图标。
+- `tools/prepare.py` 把本项目叠加到固定版本的 OpenMinis 工程。
+- `tools/build-macos.sh` 构建原生依赖、执行 Xcode 编译并生成未签名 IPA。
+- `upstream.lock.json` 记录上游提交、子模块提交与关键文件校验值。
+- `../.github/workflows/ios-app.yml` 提供手动触发的 GitHub Actions 构建。
+
+Windows 可以检查后端与工程生成逻辑。iOS 编译需要 macOS 和 Xcode。云端构建的 Mac 只用于生成安装包，运行 App 时不需要电脑或云端执行主机。
+
+在具有 Xcode 的 Mac 上执行以下命令。
+
+```sh
+brew install ninja llvm libarchive pkg-config meson go
+xcodebuild -downloadComponent MetalToolchain
+bash native-ios/tools/build-macos.sh
+```
+
+构建同时输出 `CodexPhone.entitlements` 和安装包的 SHA-256 校验文件。签名服务需要使用兼容的描述文件，并应用 `CodexPhone.entitlements` 中的 `com.apple.developer.kernel.extended-virtual-addressing` 能力。未签名 IPA 本身不包含分发签名，不能依赖签名服务自动从中提取这项能力。首版没有嵌入 OpenMinis 原有的分享扩展、Widget 或 FileProvider。
+
+OpenMinis 使用 GNU GPL v3。本项目的原生集成改动也按 GNU GPL v3 提供。`OpenMinis-LICENSE.txt`、第三方许可说明和上游固定版本信息会随运行资源打包。官方 Codex CLI 从官方 npm 包安装，保留其自身许可证。源码交付需要同时保留本目录的构建脚本和固定上游版本信息。

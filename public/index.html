@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f7f2">
+  <meta name="color-scheme" content="light dark">
+  <title>我的 Codex</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23315c43'/%3E%3Cpath d='M16 6v20M7.3 11l17.4 10M7.3 21l17.4-10' stroke='%23f6f7f2' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <button id="history-button" class="icon-button" type="button" aria-label="打开会话记录" title="会话记录">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h12M4 18h16"/></svg>
+      </button>
+      <div class="brand">
+        <h1>我的 Codex<span class="brand-dot" aria-hidden="true"></span></h1>
+        <button id="model-button" class="model-button" type="button" aria-label="选择模型">连接中<span aria-hidden="true">⌄</span></button>
+      </div>
+      <div class="header-actions">
+        <button id="new-button" class="icon-button" type="button" aria-label="新建会话" title="新建会话">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button id="settings-button" class="icon-button" type="button" aria-label="打开设置" title="设置">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6M16 14v6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="chat-scroll" class="chat-scroll" tabindex="-1" aria-label="对话内容">
+      <div class="conversation">
+        <section id="welcome" class="welcome">
+          <div class="agent-emblem" aria-hidden="true"><span></span><span></span><span></span><i></i></div>
+          <p class="eyebrow">你的手机，你的工作区</p>
+          <h2>想做什么，<br>从这里开始。</h2>
+          <p class="welcome-description">把想法交给 Codex，一起把事情做完。</p>
+          <div class="suggestions" aria-label="试试这些任务">
+            <button type="button" data-prompt="帮我整理今天要做的事，先问我最重要的目标。"><span class="suggestion-icon" aria-hidden="true">✓</span><span>整理今天的任务</span><span aria-hidden="true">↗</span></button>
+            <button type="button" data-prompt="帮我在工作区创建一个新项目。先了解我要做什么，再开始实现。"><span class="suggestion-icon" aria-hidden="true">＋</span><span>把一个想法做出来</span><span aria-hidden="true">↗</span></button>
+            <button type="button" data-prompt="查看工作区里有哪些文件，简要告诉我可以接着做什么。"><span class="suggestion-icon" aria-hidden="true">▤</span><span>看看我的工作区</span><span aria-hidden="true">↗</span></button>
+          </div>
+        </section>
+        <div id="messages" class="messages" role="log" aria-live="off" aria-relevant="additions"></div>
+        <div id="thinking" class="thinking" hidden><span class="mini-mark" aria-hidden="true">✳</span><span id="thinking-text">Codex 正在处理</span><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      </div>
+      <button id="scroll-bottom" class="scroll-bottom icon-button" type="button" aria-label="回到最新消息" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button>
+    </main>
+
+    <footer class="composer-area">
+      <section id="approval-panel" class="approval-panel" aria-labelledby="approval-title" aria-live="polite" hidden>
+        <div class="approval-heading"><span class="approval-mark" aria-hidden="true">!</span><h2 id="approval-title">需要你确认</h2><span id="approval-count" class="subtle"></span></div>
+        <p id="approval-description"></p>
+        <pre id="approval-command" class="approval-command" hidden></pre>
+        <p id="approval-cwd" class="approval-cwd" hidden></p>
+        <div class="approval-actions"><button id="deny-button" class="button secondary" type="button">拒绝</button><button id="allow-button" class="button primary" type="button">本次允许</button></div>
+      </section>
+      <form id="composer" class="composer">
+        <label class="sr-only" for="message-input">发给 Codex 的消息</label>
+        <textarea id="message-input" rows="1" maxlength="20000" placeholder="发消息，让 Codex 帮你干活…" autocomplete="off" enterkeyhint="enter"></textarea>
+        <button id="send-button" class="send-button" type="submit" aria-label="发送消息" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+        <button id="stop-button" class="send-button stop-button" type="button" aria-label="停止当前任务" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button>
+      </form>
+      <div class="composer-meta"><span id="connection-status" class="connection-status" role="status"><i></i><span>正在连接</span></span><span>Codex 在本机运行 · 模型需联网</span></div>
+    </footer>
+  </div>
+
+  <dialog id="history-dialog" class="drawer" aria-labelledby="history-title">
+    <div class="drawer-heading"><div><p class="eyebrow">留在手机里的进度</p><h2 id="history-title">会话记录</h2></div><button class="icon-button" type="button" data-close="history-dialog" aria-label="关闭会话记录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <button id="drawer-new-button" class="button primary drawer-new" type="button"><span aria-hidden="true">＋</span> 新建会话</button>
+    <div id="session-list" class="session-list"></div>
+    <p id="empty-history" class="empty-history">还没有会话。<br>发出第一条消息，进度就会留在这里。</p>
+    <div class="drawer-footer">我的 Codex <span>手机上的个人智能体</span></div>
+  </dialog>
+
+  <dialog id="settings-dialog" class="settings-sheet" aria-labelledby="settings-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-heading"><div><p class="eyebrow">按你的方式工作</p><h2 id="settings-title">连接与模型</h2></div><button class="icon-button" type="button" data-close="settings-dialog" aria-label="关闭设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <form id="settings-form" class="settings-form">
+      <p id="setup-note" class="setup-note" hidden>连接你的中转站，即可开始。模型请求需要联网。</p>
+      <label for="base-url-input">中转站地址</label>
+      <input id="base-url-input" name="baseUrl" type="url" required placeholder="https://api.zheguang.xyz/v1" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <label for="model-input">模型</label>
+      <div class="model-field"><input id="model-input" name="model" type="text" list="model-list" required placeholder="gpt-6.1-sol" autocomplete="off" autocapitalize="none" spellcheck="false"><button id="load-models-button" class="text-button" type="button">读取列表</button></div>
+      <datalist id="model-list"></datalist>
+      <p class="field-note">填写中转站提供的完整模型名，也可以读取可用列表。</p>
+      <label for="api-key-input">API Key <span id="key-status" class="label-note"></span></label>
+      <div class="key-field"><input id="api-key-input" name="apiKey" type="password" placeholder="仅在这台手机上输入" autocomplete="off" autocapitalize="none" spellcheck="false"><button id="toggle-key-button" class="text-button" type="button" aria-label="显示密钥">显示</button></div>
+      <p class="field-note">密钥只保存在本机服务内存中，服务重启后需重新填写。</p>
+      <p id="settings-error" class="form-error" role="alert" hidden></p>
+      <button id="save-settings-button" class="button primary save-settings" type="submit">保存并开始</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <noscript><p class="noscript">请启用浏览器的 JavaScript 后使用。</p></noscript>
+</body>
+</html>

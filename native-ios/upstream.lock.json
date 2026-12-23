@@ -1,0 +1,14 @@
+{
+  "repository": "https://github.com/OpenMinis/OpenMinis.git",
+  "commit": "91901db77349579890c2449d607a19e93caf5274",
+  "codexVersion": "0.179.0",
+  "submodules": {
+    "deps/ish": "8a61cd5d3a6e226d6a56cfd556123b8658225f69",
+    "deps/proot": "67c0c4bc861fe1286b4d7f300bae7dc5f5da690d"
+  },
+  "sourceSha256": {
+    "src/ios/MinisApp.swift": "96e269293f7376e8f8503df203c5bf1b37e5d40701092e1f8281e7f067e2ced1",
+    "src/ios/Minis.xcodeproj/project.pbxproj": "84b1fad025a2af2681ea84a46c6db2e1f73fd66800aad64cc8a5846f8db7fb46",
+    "src/ios/Info.plist": "3419c8bc6cf7046244a5747635390717ccd2ae798836e8e990bea1309ca3af7a"
+  }
+}

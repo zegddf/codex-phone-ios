@@ -1,0 +1,14 @@
+{
+  "name": "codex-phone",
+  "version": "0.1.0",
+  "private": true,
+  "description": "在手机本地运行的官方 Codex 聊天界面与工具桥接",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node --test tests/*.test.cjs",
+    "test:protocol": "node scripts/protocol-integration.cjs",
+    "test:browser": "node tests/ui-browser.cjs",
+    "bundle": "node scripts/build-bundle.cjs"
+  }
+}

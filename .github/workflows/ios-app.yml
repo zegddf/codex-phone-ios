@@ -1,0 +1,70 @@
+name: Build native iPhone app
+
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_id:
+        description: Personal iOS bundle identifier
+        required: true
+        default: dev.codexphone.personal
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 180
+    env:
+      IOS_BUNDLE_ID: ${{ inputs.bundle_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install native build dependencies
+        run: |
+          brew install ninja llvm libarchive pkg-config meson go
+          xcodebuild -downloadComponent MetalToolchain
+      - name: Restore native dependencies
+        id: dependencies-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: native-ios/build/OpenMinis
+          key: codex-ios-${{ runner.os }}-${{ runner.arch }}-91901db77349579890c2449d607a19e93caf5274-v1
+      - name: Build native dependencies
+        id: dependencies
+        if: steps.dependencies-cache.outputs.cache-hit != 'true'
+        run: bash native-ios/tools/build-macos.sh dependencies
+      - name: Save native dependencies
+        if: steps.dependencies.outcome == 'success' && steps.dependencies-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: native-ios/build/OpenMinis
+          key: codex-ios-${{ runner.os }}-${{ runner.arch }}-91901db77349579890c2449d607a19e93caf5274-v1
+      - name: Build the app from pinned source
+        run: bash native-ios/tools/build-macos.sh app
+      - name: Package integration source
+        run: python3 native-ios/tools/package_project.py
+      - name: Save build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: native-ios/build/xcodebuild.log
+          if-no-files-found: ignore
+      - name: Save unsigned app
+        uses: actions/upload-artifact@v4
+        with:
+          name: CodexPhone-unsigned
+          path: |
+            native-ios/build/CodexPhone-unsigned.ipa
+            native-ios/build/CodexPhone-unsigned.ipa.sha256
+            native-ios/build/CodexPhone.entitlements
+          if-no-files-found: error
+      - name: Save integration source
+        uses: actions/upload-artifact@v4
+        with:
+          name: CodexPhone-project
+          path: dist/CodexPhone-project.zip
+          if-no-files-found: error
