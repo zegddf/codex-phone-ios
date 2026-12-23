@@ -13,9 +13,7 @@ on:
         options:
           - macos-15
           - macos-15-intel
-          - macos-15-large
-          - macos-26-intel
-        default: macos-15-large
+        default: macos-15
 
 permissions:
   contents: read
@@ -71,8 +69,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: native-ios/build/OpenMinis
-          # Intel app-only builds share the same Xcode 26.2 iPhone libraries.
-          key: codex-ios-${{ inputs.runner == 'macos-15-intel' && 'macos-26-intel' || inputs.runner }}-${{ runner.arch }}-xcode26.2-91901db77349579890c2449d607a19e93caf5274-v4
+          # The iOS device libraries are arm64 and can be reused by either Mac host.
+          key: codex-ios-macos-26-intel-X64-xcode26.2-91901db77349579890c2449d607a19e93caf5274-v4
       - name: Restore host build tools
         id: host-tools-cache
         if: steps.dependencies-cache.outputs.cache-hit != 'true'
@@ -106,7 +104,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: native-ios/build/OpenMinis
-          key: codex-ios-${{ inputs.runner == 'macos-15-intel' && 'macos-26-intel' || inputs.runner }}-${{ runner.arch }}-xcode26.2-91901db77349579890c2449d607a19e93caf5274-v4
+          key: codex-ios-macos-26-intel-X64-xcode26.2-91901db77349579890c2449d607a19e93caf5274-v4
       - uses: actions/download-artifact@v4
         with:
           name: CodexPhone-engine
