@@ -79,12 +79,21 @@ jobs:
         run: bash native-ios/tools/build-macos.sh app
       - name: Package integration source
         run: python3 native-ios/tools/package_project.py
+      - name: Preserve a compiled app if packaging fails
+        if: failure()
+        run: |
+          APP="native-ios/build/DerivedData/Build/Products/Release-iphoneos/Minis.app"
+          if [[ -d "$APP" && -f "$APP/Minis" ]]; then
+            ditto -c -k --sequesterRsrc --keepParent "$APP" native-ios/build/CodexPhone-built-app.zip
+          fi
       - name: Save build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ios-build-log
-          path: native-ios/build/xcodebuild.log
+          path: |
+            native-ios/build/xcodebuild.log
+            native-ios/build/CodexPhone-built-app.zip
           if-no-files-found: ignore
       - name: Save unsigned app
         uses: actions/upload-artifact@v4

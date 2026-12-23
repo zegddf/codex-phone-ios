@@ -70,7 +70,7 @@ test -d "$APP"
 APP_ID="$(plutil -extract CFBundleIdentifier raw -o - "$APP/Info.plist")"
 test "$APP_ID" = "${IOS_BUNDLE_ID:-dev.codexphone.personal}"
 EXECUTABLE="$(plutil -extract CFBundleExecutable raw -o - "$APP/Info.plist")"
-lipo -verify_arch arm64 "$APP/$EXECUTABLE"
+lipo "$APP/$EXECUTABLE" -verify_arch arm64
 test -f "$APP/CodexPhoneRuntime.bundle/native-runtime.cjs"
 test -f "$APP/CodexPhoneRuntime.bundle/start-native.sh"
 test -f "$APP/CodexPhoneRuntime.bundle/lib/codex-client.cjs"
