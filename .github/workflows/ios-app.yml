@@ -14,7 +14,7 @@ on:
           - macos-15
           - macos-15-intel
           - macos-26-intel
-        default: macos-15
+        default: macos-26-intel
 
 permissions:
   contents: read
@@ -39,7 +39,8 @@ jobs:
           sudo xcode-select --switch /Applications/Xcode_26.2.app/Contents/Developer
           xcodebuild -version
       - name: Restore host build tools
-        uses: actions/cache@v4
+        id: host-tools-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             native-ios/build/host-tools/libarchive
@@ -47,6 +48,14 @@ jobs:
           key: codex-host-${{ inputs.runner }}-${{ runner.arch }}-xcode26.2-libarchive3.8.2-meson1.9.2-v1
       - name: Prepare host build tools
         run: bash native-ios/tools/setup-macos.sh
+      - name: Save host build tools
+        if: steps.host-tools-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            native-ios/build/host-tools/libarchive
+            native-ios/build/host-tools/meson-1.9.2
+          key: codex-host-${{ inputs.runner }}-${{ runner.arch }}-xcode26.2-libarchive3.8.2-meson1.9.2-v1
       - name: Install the Metal toolchain
         run: |
           xcodebuild -downloadComponent MetalToolchain

@@ -18,16 +18,26 @@ MACOS_SDK="$(xcrun --sdk macosx --show-sdk-path)"
 printf '#!/bin/sh\nexec xcrun --sdk macosx clang -isysroot "%s" -mmacosx-version-min=13.0 "$@"\n' \
     "$MACOS_SDK" > "$HOST_BIN/cc"
 chmod +x "$HOST_BIN/cc"
-LLVM_PREFIX="$(brew --prefix llvm@20)"
+LLVM_PREFIX=""
+for LLVM_FORMULA in llvm@20 llvm@18; do
+    LLVM_CANDIDATE="$(brew --prefix "$LLVM_FORMULA")"
+    if [[ -x "$LLVM_CANDIDATE/bin/clang" ]]; then
+        LLVM_PREFIX="$LLVM_CANDIDATE"
+        break
+    fi
+done
 echo "Using the preinstalled compiler at $LLVM_PREFIX"
-if [[ ! -x "$LLVM_PREFIX/bin/clang" ]]; then
-    echo "The runner does not have the documented LLVM 20 compiler." >&2
+if [[ -z "$LLVM_PREFIX" ]]; then
+    echo "The runner does not have a documented LLVM 18 or LLVM 20 compiler." >&2
     exit 1
 fi
 command -v ninja >/dev/null
 command -v go >/dev/null
 
-LLD_PREFIX="$(brew --prefix lld@20)"
+LLD_PREFIX="$LLVM_PREFIX"
+if [[ ! -x "$LLD_PREFIX/bin/ld.lld" ]]; then
+    LLD_PREFIX="$(brew --prefix lld@20)"
+fi
 if [[ ! -x "$LLD_PREFIX/bin/ld.lld" ]]; then
     case "$(uname -m)" in
         x86_64) LLD_BOTTLE_TAG="sonoma" ;;
@@ -81,7 +91,7 @@ if [[ ! -f "$LIBARCHIVE_PREFIX/lib/pkgconfig/libarchive.pc" ]]; then
             --without-lzma --without-bz2lib --without-libb2 --without-lzo2 \
             --without-mbedtls --without-nettle --without-openssl \
             --without-xml2 --without-expat || {
-                tail -n 160 config.log
+                cat config.log
                 exit 1
             }
         make -j"$(sysctl -n hw.ncpu)"
