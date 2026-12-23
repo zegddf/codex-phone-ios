@@ -9,7 +9,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 FILES = [
     "README.md", "package.json", "server.cjs", ".gitignore",
-    ".github/workflows/ios-app.yml",
+    ".github/workflows/ios-app.yml", ".github/workflows/project-check.yml",
     "native-ios/README.md", "native-ios/LICENSE", "native-ios/upstream.lock.json",
     "native-ios/BUILDING.upstream.md",
 ]

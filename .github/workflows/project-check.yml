@@ -1,0 +1,21 @@
+name: Check app support code
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test the local service and tool protocol
+        run: node --test tests/*.test.cjs
+      - name: Verify the source package
+        run: python3 native-ios/tools/package_project.py
