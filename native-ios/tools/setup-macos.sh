@@ -15,10 +15,30 @@ fi
 mkdir -p "$HOST_BIN" "$HOST_TOOLS/downloads"
 PYTHON="$(command -v python3)"
 LLVM_PREFIX="$(brew --prefix llvm@20)"
-test -x "$LLVM_PREFIX/bin/clang"
-test -x "$LLVM_PREFIX/bin/ld.lld"
+echo "Using the preinstalled compiler at $LLVM_PREFIX"
+if [[ ! -x "$LLVM_PREFIX/bin/clang" ]]; then
+    echo "The runner does not have the documented LLVM 20 compiler." >&2
+    exit 1
+fi
 command -v ninja >/dev/null
 command -v go >/dev/null
+
+LLD_PREFIX="$(brew --prefix lld@20)"
+if [[ ! -x "$LLD_PREFIX/bin/ld.lld" ]]; then
+    case "$(uname -m)" in
+        x86_64) LLD_BOTTLE_TAG="sonoma" ;;
+        arm64) LLD_BOTTLE_TAG="arm64_tahoe" ;;
+        *) echo "Unsupported Mac architecture." >&2; exit 1 ;;
+    esac
+    echo "Installing the LLD 20 binary package; LLVM and zstd are already on the runner."
+    export HOMEBREW_NO_AUTO_UPDATE=1
+    export HOMEBREW_NO_INSTALL_UPGRADE=1
+    brew --prefix zstd >/dev/null
+    brew fetch --force-bottle --bottle-tag="$LLD_BOTTLE_TAG" lld@20
+    LLD_BOTTLE="$(brew --cache --force-bottle --bottle-tag="$LLD_BOTTLE_TAG" lld@20)"
+    brew install --ignore-dependencies "$LLD_BOTTLE"
+fi
+"$LLD_PREFIX/bin/ld.lld" --version
 
 fetch_verified() {
     local url="$1" destination="$2" expected="$3"
@@ -62,10 +82,10 @@ if [[ ! -f "$LIBARCHIVE_PREFIX/lib/pkgconfig/libarchive.pc" ]]; then
     )
 fi
 
-export PATH="$HOST_BIN:$LLVM_PREFIX/bin:$PATH"
+export PATH="$HOST_BIN:$LLVM_PREFIX/bin:$LLD_PREFIX/bin:$PATH"
 export PKG_CONFIG_PATH="$LIBARCHIVE_PREFIX/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 if [[ -n "${GITHUB_PATH:-}" ]]; then
-    printf '%s\n%s\n' "$HOST_BIN" "$LLVM_PREFIX/bin" >> "$GITHUB_PATH"
+    printf '%s\n%s\n%s\n' "$HOST_BIN" "$LLVM_PREFIX/bin" "$LLD_PREFIX/bin" >> "$GITHUB_PATH"
 fi
 if [[ -n "${GITHUB_ENV:-}" ]]; then
     printf 'PKG_CONFIG_PATH=%s\n' "$PKG_CONFIG_PATH" >> "$GITHUB_ENV"
