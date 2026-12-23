@@ -38,8 +38,15 @@ jobs:
         run: |
           sudo xcode-select --switch /Applications/Xcode_26.2.app/Contents/Developer
           xcodebuild -version
+      - name: Restore native dependencies
+        id: dependencies-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: native-ios/build/OpenMinis
+          key: codex-ios-${{ inputs.runner }}-${{ runner.arch }}-xcode26.2-91901db77349579890c2449d607a19e93caf5274-v4
       - name: Restore host build tools
         id: host-tools-cache
+        if: steps.dependencies-cache.outputs.cache-hit != 'true'
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -47,9 +54,10 @@ jobs:
             native-ios/build/host-tools/meson-1.9.2
           key: codex-host-${{ inputs.runner }}-${{ runner.arch }}-xcode26.2-libarchive3.8.2-meson1.9.2-v1
       - name: Prepare host build tools
+        if: steps.dependencies-cache.outputs.cache-hit != 'true'
         run: bash native-ios/tools/setup-macos.sh
       - name: Save host build tools
-        if: steps.host-tools-cache.outputs.cache-hit != 'true'
+        if: steps.dependencies-cache.outputs.cache-hit != 'true' && steps.host-tools-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: |
@@ -57,14 +65,9 @@ jobs:
             native-ios/build/host-tools/meson-1.9.2
           key: codex-host-${{ inputs.runner }}-${{ runner.arch }}-xcode26.2-libarchive3.8.2-meson1.9.2-v1
       - name: Install the Metal toolchain
+        if: steps.dependencies-cache.outputs.cache-hit != 'true'
         run: |
           xcodebuild -downloadComponent MetalToolchain
-      - name: Restore native dependencies
-        id: dependencies-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: native-ios/build/OpenMinis
-          key: codex-ios-${{ inputs.runner }}-${{ runner.arch }}-xcode26.2-91901db77349579890c2449d607a19e93caf5274-v4
       - name: Build native dependencies
         id: dependencies
         if: steps.dependencies-cache.outputs.cache-hit != 'true'

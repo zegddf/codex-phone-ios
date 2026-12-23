@@ -18,8 +18,12 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
     exit 1
 fi
 xcodebuild -version
-source "$TASK_ROOT/native-ios/tools/setup-macos.sh"
-for executable in git python3 node meson ninja go; do
+REQUIRED_TOOLS=(git python3 node)
+if [[ "$BUILD_MODE" != "app" ]]; then
+    source "$TASK_ROOT/native-ios/tools/setup-macos.sh"
+    REQUIRED_TOOLS+=(meson ninja go)
+fi
+for executable in "${REQUIRED_TOOLS[@]}"; do
     command -v "$executable" >/dev/null || { echo "Missing build tool: $executable" >&2; exit 1; }
 done
 
@@ -54,6 +58,9 @@ fi
 if [[ "$BUILD_MODE" == "dependencies" ]]; then
     exit 0
 fi
+for dependency in deps/libs/libish.a deps/frameworks/Rclone.xcframework deps/resources/alpine-rootfs.zip; do
+    test -e "$dependency" || { echo "Missing native dependency: $dependency" >&2; exit 1; }
+done
 
 xcodebuild -resolvePackageDependencies -project src/ios/Minis.xcodeproj -scheme Minis
 xcodebuild -project src/ios/Minis.xcodeproj -scheme Minis \
