@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 180
     env:
       IOS_BUNDLE_ID: ${{ inputs.bundle_id }}
@@ -22,6 +22,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Select the supported Xcode toolchain
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.2.app/Contents/Developer
+          xcodebuild -version
       - name: Install native build dependencies
         run: |
           brew install ninja llvm libarchive pkg-config meson go
@@ -31,7 +35,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: native-ios/build/OpenMinis
-          key: codex-ios-${{ runner.os }}-${{ runner.arch }}-91901db77349579890c2449d607a19e93caf5274-v1
+          key: codex-ios-${{ runner.os }}-${{ runner.arch }}-xcode26.2-91901db77349579890c2449d607a19e93caf5274-v2
       - name: Build native dependencies
         id: dependencies
         if: steps.dependencies-cache.outputs.cache-hit != 'true'
@@ -41,7 +45,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: native-ios/build/OpenMinis
-          key: codex-ios-${{ runner.os }}-${{ runner.arch }}-91901db77349579890c2449d607a19e93caf5274-v1
+          key: codex-ios-${{ runner.os }}-${{ runner.arch }}-xcode26.2-91901db77349579890c2449d607a19e93caf5274-v2
       - name: Build the app from pinned source
         run: bash native-ios/tools/build-macos.sh app
       - name: Package integration source
