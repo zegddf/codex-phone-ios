@@ -14,6 +14,10 @@ fi
 
 mkdir -p "$HOST_BIN" "$HOST_TOOLS/downloads"
 PYTHON="$(command -v python3)"
+MACOS_SDK="$(xcrun --sdk macosx --show-sdk-path)"
+printf '#!/bin/sh\nexec xcrun --sdk macosx clang -isysroot "%s" -mmacosx-version-min=13.0 "$@"\n' \
+    "$MACOS_SDK" > "$HOST_BIN/cc"
+chmod +x "$HOST_BIN/cc"
 LLVM_PREFIX="$(brew --prefix llvm@20)"
 echo "Using the preinstalled compiler at $LLVM_PREFIX"
 if [[ ! -x "$LLVM_PREFIX/bin/clang" ]]; then
@@ -69,14 +73,17 @@ if [[ ! -f "$LIBARCHIVE_PREFIX/lib/pkgconfig/libarchive.pc" ]]; then
     tar -xf "$LIBARCHIVE_ARCHIVE" -C "$HOST_TOOLS"
     (
         cd "$HOST_TOOLS/libarchive-3.8.2"
-        CC="$(xcrun --sdk macosx -f clang)" ./configure \
+        CC="$HOST_BIN/cc" ./configure \
             --prefix="$LIBARCHIVE_PREFIX" \
             --enable-shared --disable-static \
             --disable-bsdtar --disable-bsdcpio --disable-bsdcat --disable-bsdunzip \
             --without-iconv --without-lz4 --without-zstd \
             --without-lzma --without-bz2lib --without-libb2 --without-lzo2 \
             --without-mbedtls --without-nettle --without-openssl \
-            --without-xml2 --without-expat
+            --without-xml2 --without-expat || {
+                tail -n 160 config.log
+                exit 1
+            }
         make -j"$(sysctl -n hw.ncpu)"
         make install
     )
