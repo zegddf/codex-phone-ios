@@ -114,6 +114,21 @@ def prepare(upstream, bundle_id="dev.codexphone.personal"):
         "    fi\n\n"
         "    if [ $LIBARCHIVE_FOUND -eq 0 ]; then\n",
     )
+    rootfs_script = replace_once(
+        rootfs_script,
+        "    # Configure for native build (not cross-compile)\n",
+        "    # fakefsify writes architecture-independent inode metadata. On Intel,\n"
+        "    # select the native x86 tool configuration so Meson does not require\n"
+        "    # ARM-only emulator assembly. The downloaded rootfs stays aarch64.\n"
+        "    local NATIVE_GUEST_ARCH=arm64\n"
+        "    if [ \"$(uname -m)\" = \"x86_64\" ]; then NATIVE_GUEST_ARCH=x86; fi\n\n"
+        "    # Configure for native build (not cross-compile)\n",
+    )
+    rootfs_script = replace_once(
+        rootfs_script,
+        "            -Dguest_arch=arm64\n",
+        "            -Dguest_arch=\"$NATIVE_GUEST_ARCH\"\n",
+    )
     (upstream / "deps/prepare_alpine_rootfs.sh").write_text(
         rootfs_script, encoding="utf-8", newline="\n"
     )

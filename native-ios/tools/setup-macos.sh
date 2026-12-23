@@ -34,8 +34,8 @@ if [[ ! -x "$LLD_PREFIX/bin/ld.lld" ]]; then
     export HOMEBREW_NO_AUTO_UPDATE=1
     export HOMEBREW_NO_INSTALL_UPGRADE=1
     brew --prefix zstd >/dev/null
-    brew fetch --force-bottle --bottle-tag="$LLD_BOTTLE_TAG" lld@20
-    LLD_BOTTLE="$(brew --cache --force-bottle --bottle-tag="$LLD_BOTTLE_TAG" lld@20)"
+    brew fetch --bottle-tag="$LLD_BOTTLE_TAG" lld@20
+    LLD_BOTTLE="$(brew --cache --bottle-tag="$LLD_BOTTLE_TAG" lld@20)"
     brew install --ignore-dependencies "$LLD_BOTTLE"
 fi
 "$LLD_PREFIX/bin/ld.lld" --version
