@@ -2,7 +2,9 @@
 
 目标安装包为 `native-ios/build/CodexPhone-unsigned.ipa`，交给用户已有的 IPA 签名服务签名后安装。
 
-当前已经实现 SwiftUI 界面、手机本地 Linux 启动、官方 Codex 接入、中转设置、钥匙串密钥存储、流式聊天、历史会话、停止任务和工具确认。**目前尚未完成 Xcode 编译，也没有生成或验证 IPA。** 语法解析和后端测试通过不代表 iPhone App 已经能够安装运行。
+当前已经实现 SwiftUI 界面、手机本地 Linux 启动、官方 Codex 接入、中转设置、钥匙串密钥存储、流式聊天、历史会话、停止任务和工具确认。2026 年 12 月 23 日的 GitHub Actions 构建 `51286751885` 已完成 Xcode 编译并生成 IPA。安装包通过了 SHA-256、ZIP 完整性、arm64 架构、Bundle ID 和关键运行资源检查。**交付包尚未签名，首次安装和功能仍需在用户的 iPhone 上验证。**
+
+在 [iPhone 测试版发布页面](https://github.com/zegddf/codex-phone-ios/releases/tag/iphone-preview-20261223) 下载 IPA、签名权限文件、校验结果和安装说明。IPA 对应源码提交为 `08faf299651dccbf6a8c0891bb835772195aa033`。
 
 App 使用固定版本的 OpenMinis iOS 工程和 iSH 内核。界面与运行组件打包在 App 中。首次启动自动准备 Node.js 和官方 `@openai/codex@0.179.0`，需要网络连接。正常使用时在 App 内配置自己的中转站和 API Key，不需要手动启动终端服务或复制本地访问地址。模型请求通过用户的中转站处理。
 

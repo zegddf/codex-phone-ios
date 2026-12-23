@@ -2,7 +2,11 @@
 
 在 iPhone 本地 Linux 中运行官方 Codex，连接自己的 Responses 兼容中转站。
 
-原生 iPhone App 的工程位于 [native-ios](native-ios/README.md)，提供 SwiftUI 界面并在 App 内启动运行组件，目标交付为可签名的 IPA。目前仍在构建与验证阶段，尚未生成 IPA。下面的使用步骤对应已经在用户手机上验证过的 OpenMinis 网页版本。
+原生 iPhone App 的工程位于 [native-ios](native-ios/README.md)，提供 SwiftUI 界面并在 App 内启动运行组件。2026 年 12 月 23 日已完成 Xcode 云端编译，生成的未签名 IPA 已通过 SHA-256、ZIP 完整性、arm64 架构、Bundle ID 和关键运行资源检查。
+
+在 [iPhone 测试版发布页面](https://github.com/zegddf/codex-phone-ios/releases/tag/iphone-preview-20261223) 下载 `CodexPhone-unsigned.ipa` 和 `CodexPhone.entitlements`，交给自己的 IPA 签名服务签名后安装。首次启动需要联网，App 会自动准备运行组件。签名安装与功能尚未在用户的 iPhone 上验证。
+
+以下步骤介绍 OpenMinis 网页版本。原生 App 的安装流程见发布页面中的说明。
 
 ## 开始使用
 
