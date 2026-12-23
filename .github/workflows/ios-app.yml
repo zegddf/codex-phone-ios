@@ -52,9 +52,6 @@ jobs:
     timeout-minutes: 180
     env:
       IOS_BUNDLE_ID: ${{ inputs.bundle_id }}
-      # Both Intel images use Xcode 26.2 and the same arm64 iPhone target.
-      # App-only builds do not execute cached macOS host build tools.
-      NATIVE_CACHE_KEY: codex-ios-${{ inputs.runner == 'macos-15-intel' && 'macos-26-intel' || inputs.runner }}-${{ runner.arch }}-xcode26.2-91901db77349579890c2449d607a19e93caf5274-v4
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -73,7 +70,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: native-ios/build/OpenMinis
-          key: ${{ env.NATIVE_CACHE_KEY }}
+          # Intel app-only builds share the same Xcode 26.2 iPhone libraries.
+          key: codex-ios-${{ inputs.runner == 'macos-15-intel' && 'macos-26-intel' || inputs.runner }}-${{ runner.arch }}-xcode26.2-91901db77349579890c2449d607a19e93caf5274-v4
       - name: Restore host build tools
         id: host-tools-cache
         if: steps.dependencies-cache.outputs.cache-hit != 'true'
@@ -107,7 +105,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: native-ios/build/OpenMinis
-          key: ${{ env.NATIVE_CACHE_KEY }}
+          key: codex-ios-${{ inputs.runner == 'macos-15-intel' && 'macos-26-intel' || inputs.runner }}-${{ runner.arch }}-xcode26.2-91901db77349579890c2449d607a19e93caf5274-v4
       - uses: actions/download-artifact@v4
         with:
           name: CodexPhone-engine
