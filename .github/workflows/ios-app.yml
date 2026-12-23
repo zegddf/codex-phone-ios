@@ -13,6 +13,7 @@ on:
         options:
           - macos-15
           - macos-15-intel
+          - macos-26-intel
         default: macos-15
 
 permissions:
@@ -42,7 +43,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: native-ios/build/OpenMinis
-          key: codex-ios-${{ runner.os }}-${{ runner.arch }}-xcode26.2-91901db77349579890c2449d607a19e93caf5274-v2
+          key: codex-ios-${{ inputs.runner }}-${{ runner.arch }}-xcode26.2-91901db77349579890c2449d607a19e93caf5274-v3
       - name: Build native dependencies
         id: dependencies
         if: steps.dependencies-cache.outputs.cache-hit != 'true'
@@ -52,7 +53,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: native-ios/build/OpenMinis
-          key: codex-ios-${{ runner.os }}-${{ runner.arch }}-xcode26.2-91901db77349579890c2449d607a19e93caf5274-v2
+          key: codex-ios-${{ inputs.runner }}-${{ runner.arch }}-xcode26.2-91901db77349579890c2449d607a19e93caf5274-v3
       - name: Build the app from pinned source
         run: bash native-ios/tools/build-macos.sh app
       - name: Package integration source
