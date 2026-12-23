@@ -37,6 +37,113 @@ def prepend_list(text, object_id, list_name, entries):
     return text[:match.end()] + entries + text[match.end():]
 
 
+def patch_ios26_support(source_texts, upstream):
+    """Keep the unused upstream toolbar helpers compatible with Xcode 26.2."""
+    replacements = {
+        "src/ios/Views/ContentView/Support/FoldAvoidance.swift": [
+            (
+                "        guard #available(iOS 27.1, *) else { return .zero }\n"
+                "        let own = CGRect(origin: .zero, size: proxy.size)\n"
+                "        let folds = proxy.reservedRegions(kind: .division).filter(\\.isActive).map(\\.frame)\n"
+                "        return clearance(of: own, from: folds, maxShift: maxShift)\n",
+                "        // The personal app uses its own chat UI and the iOS 26 SDK.\n"
+                "        return .zero\n",
+            ),
+        ],
+        "src/ios/Views/ContentView/Support/ToolbarVisibilityPriority.swift": [
+            (
+                "    @available(iOS 27.0, *)\n"
+                "    fileprivate var system: ToolbarItemVisibilityPriority {\n"
+                "        switch self {\n"
+                "        case .low: .low\n"
+                "        case .standard: .automatic\n"
+                "        case .high: .high\n"
+                "        case .highest: ToolbarItemVisibilityPriority(higherThan: .high)\n"
+                "        }\n"
+                "    }\n",
+                "",
+            ),
+            (
+                "        if #available(iOS 27.0, *) {\n"
+                "            self.visibilityPriority(priority.system)\n"
+                "        } else {\n"
+                "            self\n"
+                "        }\n",
+                "        self\n",
+            ),
+        ],
+        "src/ios/Views/ContentView/Support/VerticalBarProbe.swift": [
+            (
+                "            if #available(iOS 27.1, *) {\n"
+                "                registerForTraitChanges(UITraitCollection.systemTraitsAffectingVerticalBarEdge) {\n"
+                "                    (probe: ProbeView, _: UITraitCollection) in\n"
+                "                    probe.report()\n"
+                "                }\n"
+                "            }\n",
+                "",
+            ),
+            (
+                "            var vertical = false\n"
+                "            if #available(iOS 27.1, *) {\n"
+                "                vertical = traitCollection.verticalBarEdge != .unspecified\n"
+                "            }\n",
+                "            let vertical = false\n",
+            ),
+            (
+                "        guard #available(iOS 27.1, *), let scene = SceneMetrics.activeWindowScene() else { return false }\n"
+                "        let traits = scene.keyWindow?.traitCollection ?? scene.traitCollection\n"
+                "        return traits.verticalBarEdge != .unspecified\n",
+                "        return false\n",
+            ),
+        ],
+        "src/ios/Views/Chat/AIChatView/Floating/FloatingWindowChrome.swift": [
+            (
+                "        guard #available(iOS 27.1, *) else { return [] }\n"
+                "        let width = proxy.size.width\n"
+                "        return proxy.reservedRegions(kind: .division).filter(\\.isActive).map(\\.frame).map { f in\n"
+                "            direction == .rightToLeft ? CGRect(x: width - f.maxX, y: f.minY, width: f.width, height: f.height) : f\n"
+                "        }\n",
+                "        return []\n",
+            ),
+        ],
+        "src/ios/Views/Chat/AIChatView/Toolbar/ChatToolbarHost.swift": [
+            (
+                "            if #available(iOS 27.0, *) { item.visibilityPriority = .high }\n",
+                "",
+            ),
+            (
+                "            if #available(iOS 27.0, *) {\n"
+                "                searchItem.visibilityPriority = .high\n"
+                "                shareItem.visibilityPriority = .standard\n"
+                "                item.visibilityPriority = UIBarButtonItemVisibilityPriority(higherThan: .high)\n"
+                "            }\n",
+                "",
+            ),
+            (
+                "            var vertical = false\n"
+                "            if #available(iOS 27.1, *) {\n"
+                "                vertical = view.traitCollection.verticalBarEdge != .unspecified\n"
+                "            }\n",
+                "            let vertical = false\n",
+            ),
+            (
+                "        if #available(iOS 27.1, *) {\n"
+                "            view.registerForTraitChanges(UITraitCollection.systemTraitsAffectingVerticalBarEdge) {\n"
+                "                [weak coordinator] (anchor: AnchorView, _: UITraitCollection) in\n"
+                "                coordinator?.refreshVerticalBar(from: anchor)\n"
+                "            }\n"
+                "        }\n",
+                "",
+            ),
+        ],
+    }
+    for relative, changes in replacements.items():
+        text = source_texts[relative].decode("utf-8")
+        for old, new in changes:
+            text = replace_once(text, old, new)
+        (upstream / relative).write_text(text, encoding="utf-8", newline="\n")
+
+
 def patch_project(original, sources, bundle_id):
     text = original
     builds = []
@@ -105,6 +212,7 @@ def prepare(upstream, bundle_id="dev.codexphone.personal"):
             backup.write_bytes(raw)
         source_texts[relative] = raw
 
+    patch_ios26_support(source_texts, upstream)
     rootfs_script = source_texts["deps/prepare_alpine_rootfs.sh"].decode("utf-8")
     rootfs_script = replace_once(
         rootfs_script,

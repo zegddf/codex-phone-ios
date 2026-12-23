@@ -66,6 +66,24 @@ class ProjectPreparationTests(unittest.TestCase):
         self.assertTrue(info["NSAppTransportSecurity"]["NSAllowsLocalNetworking"])
         self.assertNotIn("UIBackgroundModes", info)
 
+    def test_legacy_toolbar_helpers_do_not_require_ios27_sdk(self):
+        PREPARE.prepare(self.root)
+        for relative in PREPARE.LOCK["sourceSha256"]:
+            if "/Views/" not in relative:
+                continue
+            text = (self.root / relative).read_text(encoding="utf-8")
+            statements = "\n".join(
+                line for line in text.splitlines()
+                if not line.lstrip().startswith("//")
+            )
+            for unavailable in (
+                ".reservedRegions(", ".verticalBarEdge",
+                "systemTraitsAffectingVerticalBarEdge",
+                "ToolbarItemVisibilityPriority", ".visibilityPriority(",
+                ".visibilityPriority =",
+            ):
+                self.assertNotIn(unavailable, statements, relative)
+
     def test_refuses_unknown_upstream_revision_without_rewriting_it(self):
         path = self.root / "src/ios/MinisApp.swift"
         path.write_text("// different upstream\n", encoding="utf-8")

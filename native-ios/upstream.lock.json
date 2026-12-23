@@ -10,6 +10,11 @@
     "deps/prepare_alpine_rootfs.sh": "0817b38eb3958b371705bccd4e7665af57d81d5615c630def49dfdc4b14be230",
     "src/ios/MinisApp.swift": "96e269293f7376e8f8503df203c5bf1b37e5d40701092e1f8281e7f067e2ced1",
     "src/ios/Minis.xcodeproj/project.pbxproj": "84b1fad025a2af2681ea84a46c6db2e1f73fd66800aad64cc8a5846f8db7fb46",
-    "src/ios/Info.plist": "3419c8bc6cf7046244a5747635390717ccd2ae798836e8e990bea1309ca3af7a"
+    "src/ios/Info.plist": "3419c8bc6cf7046244a5747635390717ccd2ae798836e8e990bea1309ca3af7a",
+    "src/ios/Views/ContentView/Support/FoldAvoidance.swift": "ed57f0a2569d089504c7b690711c3a98c4527df5795c647585fd761e94e66c99",
+    "src/ios/Views/ContentView/Support/ToolbarVisibilityPriority.swift": "15b68e397d9564cd22856dddea5c77941fab986a26fa5536ccb55aad88a537c6",
+    "src/ios/Views/ContentView/Support/VerticalBarProbe.swift": "082601314bdc44e7b311287ed794742fbdca19e7d34ce7aeb4420aa6b5a1eafa",
+    "src/ios/Views/Chat/AIChatView/Floating/FloatingWindowChrome.swift": "b61703966eff7c8b714ab87519157987685016a8c039d59df6c1d2b4badcea37",
+    "src/ios/Views/Chat/AIChatView/Toolbar/ChatToolbarHost.swift": "ef5fb41b0850c2bc52cecba567dd8c023e89462dec4d9799e83cf89946541883"
   }
 }

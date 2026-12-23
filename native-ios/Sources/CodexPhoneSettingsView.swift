@@ -12,7 +12,7 @@ struct CodexPhoneSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("中转站") {
+                Section {
                     TextField("https://example.com/v1", text: $baseURL)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
@@ -23,10 +23,12 @@ struct CodexPhoneSettingsView: View {
                         .autocorrectionDisabled()
                         .privacySensitive()
                     Toggle("在这台 iPhone 上记住密钥", isOn: $rememberKey)
+                } header: {
+                    Text("中转站")
                 } footer: {
                     Text("选择记住后，密钥保存在这台设备的钥匙串中。模型请求会发送给你配置的中转站。")
                 }
-                Section("模型") {
+                Section {
                     TextField("完整模型名称", text: $model)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -53,6 +55,8 @@ struct CodexPhoneSettingsView: View {
                             ForEach(store.models, id: \.self) { Text($0).tag($0) }
                         }
                     }
+                } header: {
+                    Text("模型")
                 } footer: {
                     Text("模型需要支持 Codex 使用的 Responses 接口和工具调用。列表中的名称可以直接选择。")
                 }

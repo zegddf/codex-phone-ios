@@ -36,4 +36,6 @@ libarchive 以精简配置在构建目录安装，避免在 Intel Mac 上升级�
 
 构建同时输出 `CodexPhone.entitlements` 和安装包的 SHA-256 校验文件。签名服务需要使用兼容的描述文件，并应用 `CodexPhone.entitlements` 中的 `com.apple.developer.kernel.extended-virtual-addressing` 能力。未签名 IPA 本身不包含分发签名，不能依赖签名服务自动从中提取这项能力。首版没有嵌入 OpenMinis 原有的分享扩展、Widget 或 FileProvider。
 
+本项目使用 Xcode 26.2 编译。工程准备脚本会让上游旧聊天界面的折叠区域避让、竖向工具栏检测和工具栏优先级使用基础布局，移除其对 iOS 27 SDK 的编译依赖。本项目自己的 SwiftUI 聊天界面不调用这些辅助功能。
+
 OpenMinis 使用 GNU GPL v3。本项目的原生集成改动也按 GNU GPL v3 提供。`OpenMinis-LICENSE.txt`、第三方许可说明和上游固定版本信息会随运行资源打包。官方 Codex CLI 从官方 npm 包安装，保留其自身许可证。源码交付需要同时保留本目录的构建脚本和固定上游版本信息。
