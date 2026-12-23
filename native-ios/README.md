@@ -25,10 +25,14 @@ Windows 可以检查后端与工程生成逻辑。iOS 编译需要 macOS 和 Xco
 在具有 Xcode 的 Mac 上执行以下命令。
 
 ```sh
-brew install ninja llvm libarchive pkg-config meson go
+# 需要已有 Xcode 26.2、LLVM 20、Ninja、pkg-config、Python 3 和 Go 1.26。
+# GitHub Actions 自动选择这些工具，并缓存 Meson 和 libarchive。
 xcodebuild -downloadComponent MetalToolchain
 bash native-ios/tools/build-macos.sh
 ```
+
+云端构建使用预装 LLVM 20 和官方 Go 工具包。Meson 使用固定版本的官方源码，
+libarchive 以精简配置在构建目录安装，避免在 Intel Mac 上升级整套 Homebrew 依赖。
 
 构建同时输出 `CodexPhone.entitlements` 和安装包的 SHA-256 校验文件。签名服务需要使用兼容的描述文件，并应用 `CodexPhone.entitlements` 中的 `com.apple.developer.kernel.extended-virtual-addressing` 能力。未签名 IPA 本身不包含分发签名，不能依赖签名服务自动从中提取这项能力。首版没有嵌入 OpenMinis 原有的分享扩展、Widget 或 FileProvider。
 

@@ -1,0 +1,77 @@
+#!/bin/bash
+set -euo pipefail
+
+TASK_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+HOST_TOOLS="$TASK_ROOT/native-ios/build/host-tools"
+HOST_BIN="$HOST_TOOLS/bin"
+LIBARCHIVE_PREFIX="$HOST_TOOLS/libarchive"
+MESON_ROOT="$HOST_TOOLS/meson-1.9.2"
+
+if [[ "$(uname -s)" != "Darwin" ]]; then
+    echo "The iOS build tools require macOS." >&2
+    exit 1
+fi
+
+mkdir -p "$HOST_BIN" "$HOST_TOOLS/downloads"
+PYTHON="$(command -v python3)"
+LLVM_PREFIX="$(brew --prefix llvm@20)"
+test -x "$LLVM_PREFIX/bin/clang"
+test -x "$LLVM_PREFIX/bin/ld.lld"
+command -v ninja >/dev/null
+command -v go >/dev/null
+
+fetch_verified() {
+    local url="$1" destination="$2" expected="$3"
+    if [[ ! -f "$destination" ]]; then
+        curl --fail --location --retry 3 --connect-timeout 20 --max-time 600 \
+            "$url" --output "$destination"
+    fi
+    printf '%s  %s\n' "$expected" "$destination" | shasum -a 256 --check
+}
+
+if [[ ! -f "$MESON_ROOT/meson.py" ]]; then
+    MESON_ARCHIVE="$HOST_TOOLS/downloads/meson-1.9.2.tar.gz"
+    fetch_verified \
+        "https://github.com/mesonbuild/meson/releases/download/1.9.2/meson-1.9.2.tar.gz" \
+        "$MESON_ARCHIVE" \
+        "3499b59bb23982496e01e57b4103ac2f826f9c3a3f59e507a0a832487fe55e3d"
+    tar -xzf "$MESON_ARCHIVE" -C "$HOST_TOOLS"
+fi
+printf '#!/bin/sh\nexec "%s" "%s/meson.py" "$@"\n' "$PYTHON" "$MESON_ROOT" > "$HOST_BIN/meson"
+chmod +x "$HOST_BIN/meson"
+
+if [[ ! -f "$LIBARCHIVE_PREFIX/lib/pkgconfig/libarchive.pc" ]]; then
+    LIBARCHIVE_ARCHIVE="$HOST_TOOLS/downloads/libarchive-3.8.2.tar.xz"
+    fetch_verified \
+        "https://github.com/libarchive/libarchive/releases/download/v3.8.2/libarchive-3.8.2.tar.xz" \
+        "$LIBARCHIVE_ARCHIVE" \
+        "db0dee91561cbd957689036a3a71281efefd131d35d1d98ebbc32720e4da58e2"
+    tar -xf "$LIBARCHIVE_ARCHIVE" -C "$HOST_TOOLS"
+    (
+        cd "$HOST_TOOLS/libarchive-3.8.2"
+        CC="$(xcrun --sdk macosx -f clang)" ./configure \
+            --prefix="$LIBARCHIVE_PREFIX" \
+            --enable-shared --disable-static \
+            --disable-bsdtar --disable-bsdcpio --disable-bsdcat --disable-bsdunzip \
+            --without-iconv --without-lz4 --without-zstd \
+            --without-lzma --without-bz2lib --without-libb2 --without-lzo2 \
+            --without-mbedtls --without-nettle --without-openssl \
+            --without-xml2 --without-expat
+        make -j"$(sysctl -n hw.ncpu)"
+        make install
+    )
+fi
+
+export PATH="$HOST_BIN:$LLVM_PREFIX/bin:$PATH"
+export PKG_CONFIG_PATH="$LIBARCHIVE_PREFIX/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+if [[ -n "${GITHUB_PATH:-}" ]]; then
+    printf '%s\n%s\n' "$HOST_BIN" "$LLVM_PREFIX/bin" >> "$GITHUB_PATH"
+fi
+if [[ -n "${GITHUB_ENV:-}" ]]; then
+    printf 'PKG_CONFIG_PATH=%s\n' "$PKG_CONFIG_PATH" >> "$GITHUB_ENV"
+fi
+
+meson --version
+clang --version
+go version
+pkg-config --modversion libarchive

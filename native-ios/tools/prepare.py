@@ -105,6 +105,19 @@ def prepare(upstream, bundle_id="dev.codexphone.personal"):
             backup.write_bytes(raw)
         source_texts[relative] = raw
 
+    rootfs_script = source_texts["deps/prepare_alpine_rootfs.sh"].decode("utf-8")
+    rootfs_script = replace_once(
+        rootfs_script,
+        "    if [ $LIBARCHIVE_FOUND -eq 0 ]; then\n",
+        "    if command -v pkg-config >/dev/null 2>&1 && pkg-config --exists libarchive; then\n"
+        "        LIBARCHIVE_FOUND=1\n"
+        "    fi\n\n"
+        "    if [ $LIBARCHIVE_FOUND -eq 0 ]; then\n",
+    )
+    (upstream / "deps/prepare_alpine_rootfs.sh").write_text(
+        rootfs_script, encoding="utf-8", newline="\n"
+    )
+
     ios = upstream / "src/ios"
     destination = ios / "CodexPhone"
     destination.mkdir(exist_ok=True)

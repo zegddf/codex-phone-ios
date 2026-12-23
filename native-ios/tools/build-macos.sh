@@ -18,6 +18,7 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
     exit 1
 fi
 xcodebuild -version
+source "$TASK_ROOT/native-ios/tools/setup-macos.sh"
 for executable in git python3 node meson ninja go; do
     command -v "$executable" >/dev/null || { echo "Missing build tool: $executable" >&2; exit 1; }
 done

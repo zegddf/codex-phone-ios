@@ -7,6 +7,7 @@
     "deps/proot": "67c0c4bc861fe1286b4d7f300bae7dc5f5da690d"
   },
   "sourceSha256": {
+    "deps/prepare_alpine_rootfs.sh": "0817b38eb3958b371705bccd4e7665af57d81d5615c630def49dfdc4b14be230",
     "src/ios/MinisApp.swift": "96e269293f7376e8f8503df203c5bf1b37e5d40701092e1f8281e7f067e2ced1",
     "src/ios/Minis.xcodeproj/project.pbxproj": "84b1fad025a2af2681ea84a46c6db2e1f73fd66800aad64cc8a5846f8db7fb46",
     "src/ios/Info.plist": "3419c8bc6cf7046244a5747635390717ccd2ae798836e8e990bea1309ca3af7a"
